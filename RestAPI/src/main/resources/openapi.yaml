@@ -1,0 +1,269 @@
+openapi: 3.0.3
+info:
+  title: Meeting Scheduler API
+  version: 1.0.0
+  description: |
+    A RESTful API for scheduling meetings with multiple participants following HATEOAS principles.
+    
+    ## Features
+    - Create and manage meeting polls with multiple time slots
+    - Add/remove time slots dynamically
+    - Collect participant availability (YES/NO/MAYBE)
+    - Analyze poll results with aggregated summaries
+    - HATEOAS support for API navigation
+    
+    ## Design Principles
+    - Platform independence using HTTP standards
+    - Stateless request model
+    - Resource-oriented design
+    - Hypermedia-driven navigation
+  contact:
+    name: Meeting Scheduler Support
+    email: support@meetingscheduler.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Development server
+  - url: https://api.meetingscheduler.com/v1
+    description: Production server
+
+tags:
+  - name: meetings
+    description: Operations related to meeting polls (collections and individual resources)
+  - name: timeslots
+    description: Operations for managing time slot resources within meetings
+  - name: responses
+    description: Operations for participant response submission and retrieval
+
+paths:
+  /meetings:
+    get:
+      tags:
+        - meetings
+      summary: List all meeting polls
+      operationId: getAllMeetings
+      responses:
+        '200':
+          description: List of all meetings
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meetings:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MeetingPoll'
+                  _links:
+                    $ref: '#/components/schemas/Links'
+
+    post:
+      tags:
+        - meetings
+      summary: Create a new meeting poll
+      operationId: createMeeting
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMeetingRequest'
+      responses:
+        '201':
+          description: Meeting created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingPoll'
+
+  /meetings/{meetingId}:
+    get:
+      tags:
+        - meetings
+      summary: Get a specific meeting poll
+      operationId: getMeetingById
+      parameters:
+        - name: meetingId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Meeting details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingPoll'
+        '404':
+          description: Meeting not found
+
+    delete:
+      tags:
+        - meetings
+      summary: Delete a meeting poll
+      operationId: deleteMeeting
+      parameters:
+        - name: meetingId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Meeting deleted
+        '404':
+          description: Meeting not found
+
+  /meetings/{meetingId}/timeslots:
+    post:
+      tags:
+        - timeslots
+      summary: Add a time slot
+      operationId: addTimeSlot
+      parameters:
+        - name: meetingId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TimeSlotRequest'
+      responses:
+        '201':
+          description: Time slot added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeSlot'
+        '404':
+          description: Meeting not found
+
+  /meetings/{meetingId}/timeslots/{timeslotId}:
+    delete:
+      tags:
+        - timeslots
+      summary: Remove a time slot
+      operationId: removeTimeSlot
+      parameters:
+        - name: meetingId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: timeslotId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Time slot removed
+        '404':
+          description: Time slot not found
+
+components:
+  schemas:
+    CreateMeetingRequest:
+      type: object
+      required:
+        - title
+        - creatorName
+        - timeslots
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: "Team Planning Session"
+        description:
+          type: string
+          maxLength: 1000
+          example: "Q1 Planning"
+        creatorName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: "John Doe"
+        timeslots:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/TimeSlotRequest'
+
+    TimeSlotRequest:
+      type: object
+      required:
+        - startTime
+        - endTime
+      properties:
+        startTime:
+          type: string
+          format: date-time
+          example: "2025-01-15T10:00:00Z"
+        endTime:
+          type: string
+          format: date-time
+          example: "2025-01-15T11:00:00Z"
+
+    MeetingPoll:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        creatorName:
+          type: string
+        timeslots:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimeSlot'
+        createdAt:
+          type: string
+          format: date-time
+        _links:
+          $ref: '#/components/schemas/Links'
+
+    TimeSlot:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+        _links:
+          $ref: '#/components/schemas/Links'
+
+    Links:
+      type: object
+      additionalProperties:
+        $ref: '#/components/schemas/Link'
+
+    Link:
+      type: object
+      properties:
+        href:
+          type: string
+        method:
+          type: string  
