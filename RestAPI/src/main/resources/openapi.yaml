@@ -174,8 +174,46 @@ paths:
         '404':
           description: Time slot not found
 
+		 #part 2
+	/meetings/{meetingID}/responses:
+		post:
+			tags:
+				- responses
+			summary: Submit a response to a meeting poll
+			operationId: submitResponse
+			parameters:
+				- name: meetingId
+				in: path
+				required: true
+				schema:
+					type: string
+					format: uuid
+				requestBody:
+					required: true
+					content:
+						application/json:
+							schema:
+								$ref: '#/components/schemas/SubmitPollRequest'
+				responses:
+					'201':
+						description: Response submittted sucessfully
+						content:
+							application/json:
+								schema:
+									$ref: '#/components/schemas/ParticipantResponse'
+					'400':
+					   description: Invalid input (missing name or availabilities)
+					 '404':
+					   description: Meeting not found	
+						
+				
+		  
+		  
 components:
   schemas:
+	
+	
+	
     CreateMeetingRequest:
       type: object
       required:
@@ -255,6 +293,67 @@ components:
         _links:
           $ref: '#/components/schemas/Links'
 
+	Availability:
+		type: object
+		required:
+			- timeslotId
+			- status
+		propeerties:
+			timeslotId:
+				type: string
+				format: uuid
+				description: ID of the time slot availability refers to
+				example: "adcdnd-feh34-ddv2-d3"
+			status:
+				type: string
+				enum: [YES, NO, MAYBE]
+				
+	SubmitPollRequest:
+		type: object
+		required:
+			  - userName
+			  - availabilities
+		properties:
+			userName:
+				type: string
+				format: uuid
+				minLength: 1
+				maxLength: 100
+			availability:
+				type: array
+				items: 
+					$ref: '#/components/schemas/Availability'
+	
+	ParticipantResponse:
+		type: object
+		required:
+			- id
+			- userName
+			- availability
+			- timeslot
+		properties: 
+			id:
+				type: string
+				format: uuid
+			userName:
+				type: string
+				format: uuid
+				minLength: 1
+				maxLength: 100
+			availability:
+				type: array
+				items:
+					$ref: '#/components/schemas/Availability'
+		        submittedAt:
+		          type: string
+		          format: date-time
+		          description: Timestamp when response was submitted
+		          example: "2025-12-12T14:30:00Z"
+		        _links:
+		          $ref: '#/components/schemas/Links'
+				
+			  
+		  
     Links:
       type: object
       additionalProperties:
